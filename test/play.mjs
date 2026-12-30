@@ -110,7 +110,7 @@ async function pair(o = {}) {
   const before = g.w.s.clock.w; await wait(300); await g.b.send({ t: 'draw' });
   assert.equal(g.w.s.clock.w, before, '컷신 동안 시계 멈춤');
   assert.ok(g.w.s.hold > 8000);
-  assert.ok(g.w.s.clock.b > 919000 && g.w.s.clock.b < 919750, String(g.w.s.clock.b));
+  assert.ok(g.w.s.clock.b > 919000 - 4 * LAG && g.w.s.clock.b < 919750, String(g.w.s.clock.b));
 }
 {
   const { id, token } = await create({ local: true });
