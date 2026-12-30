@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>체스메이트</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/title.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+<script type="importmap">{"imports":{"three":"/vendor/three@0.188.0/build/three.module.js","three/addons/":"/vendor/three@0.188.0/examples/jsm/"}}</script>
+<link rel="modulepreload" href="/view.js">
+<link rel="modulepreload" href="/film.js">
+<link rel="modulepreload" href="/models.js">
+<link rel="modulepreload" href="/sound.js">
+<link rel="modulepreload" href="/voice.js">
+<link rel="modulepreload" href="/physics.js">
+<link rel="modulepreload" href="/rules.js">
+<link rel="modulepreload" href="/pieces.js">
+<link rel="modulepreload" href="/vendor/chess.js">
+<link rel="modulepreload" href="/vendor/three@0.188.0/build/three.module.js">
+<link rel="modulepreload" href="/vendor/three@0.188.0/build/three.core.js">
+<link rel="modulepreload" href="/vendor/three@0.188.0/examples/jsm/controls/OrbitControls.js">
+<link rel="modulepreload" href="/vendor/three@0.188.0/examples/jsm/environments/RoomEnvironment.js">
+<link rel="modulepreload" href="/vendor/three@0.188.0/examples/jsm/geometries/RoundedBoxGeometry.js">
+<link rel="modulepreload" href="/vendor/three@0.188.0/examples/jsm/utils/BufferGeometryUtils.js">
+</head>
+<body>
+<svg hidden><symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.700l-1 1M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1-1"/></symbol><symbol id="i-screen" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M9 20.500h6"/></symbol><symbol id="i-flip" viewBox="0 0 24 24"><path d="M4 11a8 8 0 0 1 14-4.500L20 9M20 4.500V9h-4.500M20 13a8 8 0 0 1-14 4.500L4 15M4 19.500V15h4.500"/></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12Z"/><circle cx="12" cy="12" r="2.800"/></symbol><symbol id="i-on" viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500ZM15.500 9a4 4 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/></symbol><symbol id="i-off" viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500ZM16 9.500l5 5M21 9.500l-5 5"/></symbol><symbol id="i-draw" viewBox="0 0 24 24"><path d="M5 9.500h14M5 14.500h14"/></symbol><symbol id="i-resign" viewBox="0 0 24 24"><path d="M6 21V4M6 5c4-2.500 7 2.500 12 0v8.500c-5 2.500-8-2.500-12 0"/></symbol></svg>
+<div id="stage"><div id="keys" role="group" aria-label="체스판" hidden></div><p id="glError" hidden>이 브라우저에서는 3D 화면(WebGL)을 켤 수 없어요. 브라우저의 그래픽 가속을 켜거나 다른 브라우저로 열어 주세요.</p></div>
+<header><a href="/" class="brand"><img src="/logo.svg" width="142" height="36" alt="체스메이트"></a><span id="net" role="status" hidden>연결이 끊겼어요. 다시 연결하는 중…</span></header>
+
+<main id="home" hidden>
+  <form id="setup">
+    <h1>친구랑 한 판 둘까요?</h1>
+    <p class="lead">방을 만들고 링크를 보내면 바로 시작해요.</p>
+    <fieldset><legend>어떻게 둘까요</legend><div class="seg two">
+      <label><input type="radio" name="mode" value="online" checked><span><svg class="i" aria-hidden="true"><use href="#i-link"/></svg>링크로 초대</span></label>
+      <label><input type="radio" name="mode" value="local"><span><svg class="i" aria-hidden="true"><use href="#i-screen"/></svg>한 화면에서</span></label>
+    </div></fieldset>
+    <fieldset id="colors"><legend>내 색</legend><div class="seg pick">
+      <label><input type="radio" name="color" value="random" checked><span><i data-k="wb"></i>랜덤</span></label>
+      <label><input type="radio" name="color" value="w"><span><i data-k="w"></i>백</span></label>
+      <label><input type="radio" name="color" value="b"><span><i data-k="b"></i>흑</span></label>
+    </div></fieldset>
+    <fieldset><legend>제한 시간</legend><div class="seg">
+      <label><input type="radio" name="tc" value="none" checked><span>없음</span></label>
+      <label><input type="radio" name="tc" value="5+0"><span>5분</span></label>
+      <label><input type="radio" name="tc" value="10+0"><span>10분</span></label>
+      <label><input type="radio" name="tc" value="15+10"><span>15분+10초</span></label>
+    </div></fieldset>
+    <button class="primary">방 만들기</button>
+    <p id="setupError" class="error" role="alert"></p>
+    <div class="about">
+    <button type="button" class="fold" aria-expanded="false" aria-controls="brief" onclick="this.ariaExpanded = this.ariaExpanded !== 'true'">고지 및 면책 조항<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.500l6 6 6-6"/></svg></button>
+    <div class="more" id="brief"><div>
+    <ul class="brief" aria-label="고지 요약">
+      <li><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><svg width="32" height="64" viewBox="0 0 32 64"><use href="#m-heart"/></svg><svg class="gold" x="32" width="32" height="64" viewBox="32 0 32 64"><use href="#m-heart"/></svg></svg><span><b>재미와 포트폴리오용</b> 광고도 유료 기능도 없어요</span></li>
+      <li><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><svg width="32" height="64" viewBox="0 0 32 64"><use href="#m-shield"/></svg><svg class="gold" x="32" width="32" height="64" viewBox="32 0 32 64"><use href="#m-shield"/></svg></svg><span><b>공식 서비스가 아니에요</b> 공군, KAI 등과 무관해요</span></li>
+      <li><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><svg width="32" height="64" viewBox="0 0 32 64"><use href="#m-film"/></svg><svg class="gold" x="32" width="32" height="64" viewBox="32 0 32 64"><use href="#m-film"/></svg></svg><span><b>모두 지어낸 이야기</b> 목소리는 AI로 만들었어요</span></li>
+    </ul>
+    <button type="button" popovertarget="notice">고지 전체 보기</button>
+    </div></div>
+    </div>
+  </form>
+</main>
+
+<main id="game" hidden>
+  <div class="player" id="top"></div>
+  <div id="status" role="status"></div>
+  <div id="invite" hidden>
+    <p>이 링크를 친구에게 보내세요.</p>
+    <div class="copy"><input id="link" readonly aria-label="초대 링크"><button type="button" id="copy" class="primary">복사</button></div>
+    <p id="linkNote" class="note" hidden></p>
+  </div>
+  <div id="offer" hidden><p>상대가 무승부를 제안했어요.</p><div class="row"><button id="accept" class="primary">받기</button><button id="decline">거절</button></div></div>
+  <ol id="moves" aria-label="기보"></ol>
+  <button id="rematch" class="primary">다시 두기</button>
+  <div id="actions">
+    <button id="flip"><svg class="i" aria-hidden="true"><use href="#i-flip"/></svg><span>돌리기</span></button>
+    <button id="view"><svg class="i" aria-hidden="true"><use href="#i-eye"/></svg><span>위에서</span></button>
+    <button id="mute"><svg class="i" aria-hidden="true"><use href="#i-on"/></svg><span></span></button>
+    <button id="draw"><svg class="i" aria-hidden="true"><use href="#i-draw"/></svg><span>무승부</span></button>
+    <button id="resign"><svg class="i" aria-hidden="true"><use href="#i-resign"/></svg><span>기권</span></button>
+  </div>
+  <div class="player" id="bottom"></div>
+</main>
+<p id="toast" role="status"></p>
+<p id="sub" aria-live="polite"></p>
+<button id="skip" hidden>건너뛰기</button>
+
+<main id="missing" class="lost" hidden>
+  <svg class="alone" viewBox="0 0 400 184" aria-hidden="true">
+    <defs><linearGradient id="edge"><stop offset="0" stop-color="#000"/><stop offset=".3" stop-color="#fff"/><stop offset=".7" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient><mask id="fade"><path fill="url(#edge)" d="M0 0h400v184H0z"/></mask></defs>
+    <g mask="url(#fade)"><path class="dk" d="M0 104h80v80h-80z"/><path class="lt" d="M80 104h80v80h-80z"/><path class="dk" d="M160 104h80v80h-80z"/><path class="lt" d="M240 104h80v80h-80z"/><path class="dk" d="M320 104h80v80h-80z"/></g>
+    <ellipse class="shade" cx="120" cy="140" rx="40" ry="8"/>
+    <svg class="pc w" x="52" y="14" width="135" height="135" viewBox="0 0 45 45"><path class="cross" d="M22.500 4.500V14M18.500 8h8"/><path d="M22.500 13c2.500 0 4 2 4 4.500 2-2.500 8.300-3 9.800 1.700C37.500 23.500 34.500 28 31.500 33h-18c-3-5-6-9.500-4.800-13.800 1.500-4.700 7.800-4.200 9.800-1.700 0-2.500 1.500-4.500 4-4.500z"/><path class="line" d="M22.500 19v9"/><path d="M10.5 39.5h24V36c0-1.700-1.300-3-3-3h-18c-1.700 0-3 1.300-3 3z"/></svg>
+    <svg class="pc gap" x="213" y="14" width="135" height="135" viewBox="0 0 45 45"><path d="M8.500 13l6 9.500 2-13 6 11.500 6-11.500 2 13 6-9.500-4 20h-20z"/><circle cx="8.500" cy="11.500" r="2.300"/><circle cx="16.500" cy="8" r="2.300"/><circle cx="28.500" cy="8" r="2.300"/><circle cx="36.500" cy="11.500" r="2.300"/><path d="M10.5 39.5h24V36c0-1.700-1.300-3-3-3h-18c-1.700 0-3 1.300-3 3z"/></svg>
+  </svg>
+  <h1>이 방엔 아무도 없어요</h1>
+  <p class="lead">링크가 잘못됐거나, 서버가 다시 켜지면서 방이 사라졌어요.</p>
+  <a class="primary" href="/">새 방 만들기</a>
+    <div class="about">
+    <button type="button" class="fold" aria-expanded="false" aria-controls="brief2" onclick="this.ariaExpanded = this.ariaExpanded !== 'true'">고지 및 면책 조항<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.500l6 6 6-6"/></svg></button>
+    <div class="more" id="brief2"><div>
+    <ul class="brief" aria-label="고지 요약">
+      <li><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><svg width="32" height="64" viewBox="0 0 32 64"><use href="#m-heart"/></svg><svg class="gold" x="32" width="32" height="64" viewBox="32 0 32 64"><use href="#m-heart"/></svg></svg><span><b>재미와 포트폴리오용</b> 광고도 유료 기능도 없어요</span></li>
+      <li><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><svg width="32" height="64" viewBox="0 0 32 64"><use href="#m-shield"/></svg><svg class="gold" x="32" width="32" height="64" viewBox="32 0 32 64"><use href="#m-shield"/></svg></svg><span><b>공식 서비스가 아니에요</b> 공군, KAI 등과 무관해요</span></li>
+      <li><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><svg width="32" height="64" viewBox="0 0 32 64"><use href="#m-film"/></svg><svg class="gold" x="32" width="32" height="64" viewBox="32 0 32 64"><use href="#m-film"/></svg></svg><span><b>모두 지어낸 이야기</b> 목소리는 AI로 만들었어요</span></li>
+    </ul>
+    <button type="button" popovertarget="notice">고지 전체 보기</button>
+    </div></div>
+    </div>
+</main>
+
+<svg class="defs" aria-hidden="true"><defs>
+  <g id="m-heart"><path d="M32 57C13 44 5 33 5 22.500A13.500 13.500 0 0 1 32 17a13.500 13.500 0 0 1 27 5.500C59 33 51 44 32 57z"/></g>
+  <g id="m-shield"><path d="M32 4l24 9v18c0 15-10 24-24 29C18 55 8 46 8 31V13zM24 18l-5 5 8 8-8 8 5 5 8-8 8 8 5-5-8-8 8-8-5-5-8 8z"/></g>
+  <g id="m-badge"><path d="M32 3a21 21 0 1 1 0 42 21 21 0 1 1 0-42zM32.0 11.5L35.2 19.6L43.9 20.1L37.1 25.7L39.3 34.1L32.0 29.4L24.7 34.1L26.9 25.7L20.1 20.1L28.8 19.6z"/><path d="M15 43c5 4 11 6 17 6s12-2 17-6l4 18-21-7-21 7z"/></g>
+  <g id="m-film"><path d="M6 29h52v25a6 6 0 0 1-6 6H12a6 6 0 0 1-6-6zM27 36v16l13-8z"/><path d="M6 24l-2-8 9-2.500 5 7zM23 19.400l-5-7.100 10-2.700 5 7.100zM38 15.300l-5-7.100 10-2.700 5 7.100zM53 11.200l-5-7.100 6-1.600 2 7.900z"/></g>
+  <g id="m-voice"><path d="M32 4a10 10 0 0 1 10 10v14a10 10 0 0 1-20 0V14A10 10 0 0 1 32 4z"/><path d="M11 28h6a15 15 0 0 0 30 0h6a21 21 0 0 1-18 20.800V54h9v6H20v-6h9v-5.200A21 21 0 0 1 11 28z"/><path d="M54 2c1 5 2.500 6.500 7.500 7.500C56.500 10.500 55 12 54 17c-1-5-2.500-6.500-7.500-7.500C51.500 8.500 53 7 54 2z"/></g>
+  <g id="m-code"><path d="M18 13l6 6-12.500 13L24 45l-6 6L0 32zM46 13l-6 6 12.500 13L40 45l6 6 18-19zM35.500 7l6 1.600L28.500 57l-6-1.600z"/></g>
+  <g id="m-scale"><path d="M29 5h6v6h19v6H35v35h11v7H18v-7h11V17H10v-6h19z"/><path d="M13 14L2 38a11 11 0 0 0 22 0zM13 22.500L19.500 37h-13z"/><path d="M51 14L40 38a11 11 0 0 0 22 0zM51 22.500L57.500 37h-13z"/></g>
+</defs></svg>
+<section id="notice" popover aria-labelledby="noticeTitle">
+  <div class="bar"><h2 id="noticeTitle">고지 및 면책 조항</h2><button type="button" popovertarget="notice" popovertargetaction="hide" aria-label="닫기"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="text" tabindex="0">
+    <ul class="brief" aria-label="3줄 요약">
+      <li><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><svg width="32" height="64" viewBox="0 0 32 64"><use href="#m-heart"/></svg><svg class="gold" x="32" width="32" height="64" viewBox="32 0 32 64"><use href="#m-heart"/></svg></svg><span><b>재미와 포트폴리오용</b> 광고도 유료 기능도 없어요</span></li>
+      <li><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><svg width="32" height="64" viewBox="0 0 32 64"><use href="#m-shield"/></svg><svg class="gold" x="32" width="32" height="64" viewBox="32 0 32 64"><use href="#m-shield"/></svg></svg><span><b>공식 서비스가 아니에요</b> 공군, KAI 등과 무관해요</span></li>
+      <li><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><svg width="32" height="64" viewBox="0 0 32 64"><use href="#m-film"/></svg><svg class="gold" x="32" width="32" height="64" viewBox="32 0 32 64"><use href="#m-film"/></svg></svg><span><b>모두 지어낸 이야기</b> 목소리는 AI로 만들었어요</span></li>
+    </ul>
+    <dl class="terms">
+      <div><dt><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><svg width="32" height="64" viewBox="0 0 32 64"><use href="#m-heart"/></svg><svg class="gold" x="32" width="32" height="64" viewBox="32 0 32 64"><use href="#m-heart"/></svg></svg>목적</dt><dd>단순한 재미와 개발 포트폴리오를 위해 만든 비영리 개인 프로젝트입니다. 광고, 유료 기능, 상품 판매가 없으며 수익을 얻지 않습니다.</dd></div>
+      <div><dt><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><svg width="32" height="64" viewBox="0 0 32 64"><use href="#m-shield"/></svg><svg class="gold" x="32" width="32" height="64" viewBox="32 0 32 64"><use href="#m-shield"/></svg></svg>제휴 관계 없음</dt><dd>대한민국 공군, 국방부, 방위사업청, 한국항공우주산업(KAI)을 비롯한 어떤 기관이나 기업과도 관련이 없습니다. 승인, 후원, 협찬을 받지 않았으며 이들의 입장을 대변하지 않습니다.</dd></div>
+      <div><dt><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><svg width="32" height="64" viewBox="0 0 32 64"><use href="#m-badge"/></svg><svg class="gold" x="32" width="32" height="64" viewBox="32 0 32 64"><use href="#m-badge"/></svg></svg>명칭과 표식</dt><dd>‘대한민국 공군’의 명칭과 표식, ‘KF-21 보라매’의 명칭과 기체 디자인에 관한 권리는 각 권리자에게 있습니다. 게임 속 장면을 표현하려고 사용했을 뿐, 이 사이트가 그 권리를 가진다는 뜻이 아닙니다.</dd></div>
+      <div><dt><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><svg width="32" height="64" viewBox="0 0 32 64"><use href="#m-film"/></svg><svg class="gold" x="32" width="32" height="64" viewBox="32 0 32 64"><use href="#m-film"/></svg></svg>허구의 내용</dt><dd>인물, 대사, 작전, 좌표, 상황판의 수치는 모두 지어낸 것입니다. 실제 인물이나 작전, 군사 시설, 장비의 성능과 관계가 없고, 특정 국가나 단체를 비하하거나 폭력을 권장하려는 뜻이 없습니다.</dd></div>
+      <div><dt><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><svg width="32" height="64" viewBox="0 0 32 64"><use href="#m-voice"/></svg><svg class="gold" x="32" width="32" height="64" viewBox="32 0 32 64"><use href="#m-voice"/></svg></svg>AI 음성</dt><dd>등장인물의 목소리는 음성 합성 모델 Supertonic으로 만들었습니다. 실제 군인이나 성우의 목소리가 아닙니다.</dd></div>
+      <div><dt><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><svg width="32" height="64" viewBox="0 0 32 64"><use href="#m-code"/></svg><svg class="gold" x="32" width="32" height="64" viewBox="32 0 32 64"><use href="#m-code"/></svg></svg>오픈소스</dt><dd>three.js, chess.js, ws를 각 라이선스에 따라 사용했습니다. 글꼴은 Pretendard와, Gmarket Sans를 수정한 제목 글꼴입니다. <a href="/fonts/LICENSE.txt" target="_blank">글꼴 라이선스</a></dd></div>
+      <div><dt><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><svg width="32" height="64" viewBox="0 0 32 64"><use href="#m-scale"/></svg><svg class="gold" x="32" width="32" height="64" viewBox="32 0 32 64"><use href="#m-scale"/></svg></svg>책임의 범위</dt><dd>이 사이트는 있는 그대로 제공하며 언제든 바뀌거나 멈출 수 있습니다. 진행 중인 대국은 저장되지 않아 사라질 수 있습니다. 법이 허용하는 범위에서, 대국 기록의 손실이나 접속 장애 등의 손해에 책임을 지지 않습니다.</dd></div>
+    </dl>
+    <p class="date">2026년 12월 30일부터 적용</p>
+  </div>
+</section>
+<dialog id="promo" aria-label="승격할 기물 선택"></dialog>
+<dialog id="confirm"><p>이 판을 기권할까요?</p><form method="dialog" class="row"><button value="yes" class="danger">기권하기</button><button value="no">계속 두기</button></form></dialog>
+<script type="module" src="/app.js"></script>
+</body>
+</html>
