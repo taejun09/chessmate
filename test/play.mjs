@@ -125,12 +125,18 @@ async function pair(o = {}) {
   assert.equal(lost.status, 404);
   const lostPage = await lost.text(), notice = (html) => html.match(/<section id="notice"[\s\S]*?<\/section>/)?.[0];
   assert.match(lostPage, /새 방 만들기/);
-  for (const [path, type] of [['/fonts/fonts.css', 'text/css'], ['/fonts/title.woff2', 'font/woff2'], ['/fonts/pretendard-1.3.9/91.woff2', 'font/woff2'], ['/fonts/LICENSE.txt', 'text/plain']]) {
+  const home = await (await fetch(BASE)).text(), linked = [...home.matchAll(/(?:href|src)="(\/[^"]+\.(js|woff2|css|svg))"/g)];
+  assert.ok(linked.length >= 6);
+  for (const [, path, ext] of linked) {
+    const res = await fetch(BASE + path);
+    assert.equal(res.status, 200, path); assert.match(res.headers.get('content-type'), { js: /javascript/, woff2: /woff2/, css: /css/, svg: /svg/ }[ext], path);
+  }
+  for (const [path, type] of [['/fonts/fonts.css', 'text/css'], ['/fonts/pretendard-1.3.9/91.woff2', 'font/woff2'], ['/fonts/LICENSE.txt', 'text/plain']]) {
     const res = await fetch(BASE + path);
     assert.equal(res.status, 200, path); assert.ok(res.headers.get('content-type').startsWith(type), path);
   }
   assert.ok(notice(lostPage));
-  assert.equal(notice(lostPage), notice(await (await fetch(BASE)).text()));
+  assert.equal(notice(lostPage), notice(home));
 }
 console.log('모두 통과');
 process.exit(0);

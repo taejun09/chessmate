@@ -3,7 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "start": "node server.js",
     "lan": "LAN=1 HOST=0.0.0.0 node server.js",
@@ -13,5 +15,8 @@
     "chess.js": "^1.4.0",
     "three": "^0.188.0",
     "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
   }
 }

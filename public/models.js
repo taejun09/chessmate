@@ -27,12 +27,20 @@ const foot = (R) => [[0, 0], [R, 0], [R, 0.09], [R * 0.93, 0.13], [R * 0.8, 0.15
 const ball = (r, x, y, z = 0) => new THREE.SphereGeometry(r, 24, 16).translate(x, y, z);
 const block = (w, h, d, x, y, z, r = 0.015) => new RoundedBoxGeometry(w, h, d, 3, r).translate(x, y, z);
 
-function merge(list) {
+function merge(list, fresh = false) {
   const tinted = list.every((g) => g.attributes.color);
   return mergeGeometries(list.map((g) => {
-    const n = g.index ? g.toNonIndexed() : g;
+    const n = g.index && !fresh ? g.clone() : g;
+    if (!n.index) n.setIndex(new THREE.BufferAttribute(Uint32Array.from({ length: n.attributes.position.count }, (_, i) => i), 1));
     for (const k of Object.keys(n.attributes)) if (!['position', 'normal', 'uv'].includes(k) && !(tinted && k === 'color')) n.deleteAttribute(k);
     return n;
+  }));
+}
+
+function solid(list) {
+  return mergeGeometries(list.map((g) => {
+    for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
+    return g.index ? g : mergeVertices(g, 1e-5);
   }));
 }
 
@@ -70,7 +78,7 @@ function knight() {
   for (const z of [-1, 1]) {
     parts.push(ball(0.03, 0.14, 0.95, z * 0.135), ball(0.02, 0.335, 0.73, z * 0.1));
   }
-  return merge(parts).rotateY(Math.PI / 2);
+  return solid(parts).rotateY(Math.PI / 2);
 }
 
 function rook() {
@@ -82,15 +90,15 @@ function rook() {
     const g = new THREE.ExtrudeGeometry(s, { depth: 0.1, bevelEnabled: true, bevelSize: 0.008, bevelThickness: 0.012, bevelSegments: 3, curveSegments: 10 });
     parts.push(g.rotateX(-Math.PI / 2).translate(0, 0.97, 0));
   }
-  return merge(parts);
+  return solid(parts);
 }
 
 function pieceGeometries() {
-  const pawn = merge([
+  const pawn = solid([
     lathe([...foot(0.31), ...bez([0.2, 0.26], [0.1, 0.34], [0.1, 0.52]), [0.18, 0.54], [0.18, 0.575], [0.09, 0.61], [0, 0.62]]),
     ball(0.165, 0, 0.73),
   ]);
-  const bishop = merge([
+  const bishop = solid([
     lathe([...foot(0.35), ...bez([0.23, 0.26], [0.12, 0.4], [0.11, 0.76]), [0.2, 0.78], [0.2, 0.815], [0.13, 0.84], [0.155, 0.87], [0.12, 0.89],
       ...bez([0.13, 0.9], [0.27, 1.02], [0.035, 1.27]), [0, 1.27]]),
     ball(0.05, 0, 1.3),
@@ -98,12 +106,12 @@ function pieceGeometries() {
   const queen = [lathe([...foot(0.385), ...bez([0.255, 0.26], [0.13, 0.42], [0.13, 0.95]), [0.235, 0.97], [0.235, 1.01], [0.155, 1.04], [0.18, 1.07], [0.14, 1.1],
     ...bez([0.145, 1.11], [0.17, 1.26], [0.265, 1.4]), [0.225, 1.41], [0.19, 1.37], ...bez([0.18, 1.38], [0.12, 1.47], [0, 1.48])]), ball(0.062, 0, 1.52)];
   for (let i = 0; i < 9; i++) queen.push(ball(0.042, Math.sin(i * 0.698) * 0.247, 1.42, Math.cos(i * 0.698) * 0.247));
-  const king = merge([
+  const king = solid([
     lathe([...foot(0.4), ...bez([0.27, 0.26], [0.14, 0.44], [0.145, 1.04]), [0.25, 1.06], [0.25, 1.1], [0.17, 1.13], [0.195, 1.16], [0.15, 1.19],
       ...bez([0.155, 1.2], [0.18, 1.35], [0.25, 1.49]), [0.225, 1.53], ...bez([0.2, 1.54], [0.12, 1.6], [0, 1.61])]),
     block(0.07, 0.27, 0.06, 0, 1.73, 0), block(0.2, 0.07, 0.06, 0, 1.755, 0),
   ]);
-  return { p: pawn, r: rook(), n: knight(), b: bishop, q: merge(queen), k: king };
+  return { p: pawn, r: rook(), n: knight(), b: bishop, q: solid(queen), k: king };
 }
 
 export function createPieceFactory() {
@@ -374,7 +382,7 @@ function bake(root, keep) {
   });
   const out = new THREE.Group();
   for (const [m, list] of by) {
-    const o = new THREE.Mesh(merge(list), m);
+    const o = new THREE.Mesh(merge(list, true), m);
     o.castShadow = !m.transparent; o.receiveShadow = !m.transparent;
     if (m.userData.glass) o.renderOrder = 3;
     out.add(o);
@@ -487,9 +495,10 @@ function sculpt(x, y, smile) {
     - 0.0023 * Math.exp(-(((y - crease) / 0.00085) ** 2)) * (1 - sstep(Math.abs(x), 0.0105, 0.0138)) - 0.0012 * bump(x, y, 0.0142, -0.0238 + smile, 0.0022, 0.0022)
     - 0.0016 * bump(x, y, 0, -0.0322, 0.0085, 0.0022) + 0.0032 * bump(x, y, 0, -0.0405, 0.0115, 0.0062) - 0.0007 * bump(x, y, 0, -0.018, 0.0016, 0.0024);
 }
-function headGrid(fn, nu, nv) {
+function* headGrid(fn, nu, nv) {
   const P = [], U = [], C = [], I = [], mid = 1.86;
   for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
+    if (!i) yield;
     const u = (i / nu) * 2 - 1, v = (j / nv) * 2 - 1, q = fn(-Math.PI * (0.42 * u + 0.58 * u ** 3), mid + (v < 0 ? mid : Math.PI - mid) * (0.45 * v + 0.55 * v ** 3));
     P.push(q.p[0], q.p[1], q.p[2]); U.push(i / nu, j / nv); C.push(...q.c);
     if (i < nu && j < nv) { const a = j * (nu + 1) + i, b = a + nu + 1; I.push(a, b, a + 1, b, b + 1, a + 1); }
@@ -507,14 +516,15 @@ function hairline(th, long) {
 }
 
 const headCache = {};
-const headOf = (o) => (headCache[JSON.stringify(o)] ??= makeHead(o));
-function makeHead({ gear, smile = 0.0009, fine = true, hair = 'short' }) {
+const headOf = (o) => drain(heading(o));
+function* heading(o) { return (headCache[JSON.stringify(o)] ??= yield* makeHead(o)); }
+function* makeHead({ gear, smile = 0.0009, fine = true, hair = 'short' }) {
   const M = people(), g = new THREE.Group(), long = hair === 'bob';
   const add = (geo, m, p = g) => { const o = new THREE.Mesh(geo, m); p.add(o); return o; };
   const base = new THREE.Color(SKIN), c = new THREE.Color(), mix = (hex, k) => c.lerp(new THREE.Color(hex), Math.min(1, Math.max(0, k)));
   const [nu, nv] = fine ? [180, 160] : [80, 72], covered = gear === 'helmet';
   const jaw = [];
-  const visage = add(headGrid((th, ph) => {
+  const visage = add(yield* headGrid((th, ph) => {
     const [x, y, z, f] = skull(th, ph), out = f * sculpt(x, y, smile), ax = Math.abs(x);
     c.copy(base); if (long) { mix(0xf0c4a4, 0.42); mix(0xe08a78, f * 0.3 * bump(x, y, 0.024, -0.009, 0.011, 0.009)); }
     mix(0xc97b5e, f * (0.42 * bump(x, y, 0.024, -0.011, 0.011, 0.008) + 0.4 * bump(x, y, 0, -0.012, 0.008, 0.005)));
@@ -588,7 +598,7 @@ function makeHead({ gear, smile = 0.0009, fine = true, hair = 'short' }) {
   } else {
     if (long) {
       const shade = (k) => [0.05 * k + 0.008, 0.03 * k + 0.005, 0.021 * k + 0.004];
-      add(headGrid((th, ph) => {
+      add(yield* headGrid((th, ph) => {
         const [x, y, z] = skull(th, ph), m = sstep(y - hairline(th, true), -0.0006, 0.004), top = sstep(y, 0.005, 0.04), l = Math.hypot(x, y, z) || 1;
         const strand = wave(z * 1500 + Math.abs(x - 0.008) * 260 + 40) * 0.55 + wave(z * 610 + Math.abs(x - 0.008) * 180 + 90) * 0.45;
         const part = Math.exp(-(((x - 0.008) / 0.0013) ** 2)) * sstep(z, -0.012, 0.004) * sstep(y, 0.03, 0.042);
@@ -606,7 +616,7 @@ function makeHead({ gear, smile = 0.0009, fine = true, hair = 'short' }) {
       }
       const bob = grid(P, U, I); bob.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
       add(bob, M.locks);
-    } else add(headGrid((th, ph) => {
+    } else add(yield* headGrid((th, ph) => {
       const [x, y, z] = skull(th, ph), a = Math.abs(th), m = sstep(y - hairline(th, long), -0.0006, 0.0034), top = sstep(y, 0.012, 0.036);
       const strand = wave((x * 0.94 + z * 0.34) * 1500 + 40) * 0.6 + wave((x * 0.9 - z * 0.2) * 640 + 90) * 0.4;
       const t = lerp(-0.004, lerp(long ? 0.0036 : 0.0014, 0.0068 + 0.0036 * (1 - sstep(a, 0.5, 1.3)), top) + (strand - 0.5) * lerp(0.0006, 0.0034, top), m);
@@ -631,11 +641,10 @@ function makeHead({ gear, smile = 0.0009, fine = true, hair = 'short' }) {
 }
 
 const drain = (it) => { let q; do q = it.next(); while (!q.done); return q.value; };
-const carve = (...a) => drain(carving(...a));
 function* carving(dist, lo, hi, cell, tint) {
   const N = lo.map((v, i) => Math.ceil((hi[i] - v) / cell / 4) * 4 + 1), [nx, ny, nz] = N, D = new Float32Array(nx * ny * nz).fill(1), at = (x, y, z) => x + nx * (y + ny * z);
   const w = (i, a) => lo[a] + i * cell;
-  for (let z = 0; z < nz; z += 4) { if (z % 8 === 0) yield; for (let y = 0; y < ny; y += 4) for (let x = 0; x < nx; x += 4) {
+  for (let z = 0; z < nz; z += 4) { yield; for (let y = 0; y < ny; y += 4) for (let x = 0; x < nx; x += 4) {
     const sgn = dist(w(x + 1.5, 0), w(y + 1.5, 1), w(z + 1.5, 2));
     if (Math.abs(sgn) > cell * 5.5) { for (let c = z; c < Math.min(nz, z + 4); c++) for (let b = y; b < Math.min(ny, y + 4); b++) for (let a = x; a < Math.min(nx, x + 4); a++) D[at(a, b, c)] = sgn; continue; }
     for (let c = z; c < Math.min(nz, z + 4); c++) for (let b = y; b < Math.min(ny, y + 4); b++) for (let a = x; a < Math.min(nx, x + 4); a++) D[at(a, b, c)] = dist(w(a, 0), w(b, 1), w(c, 2));
@@ -643,13 +652,13 @@ function* carving(dist, lo, hi, cell, tint) {
   yield;
   const id = new Int32Array(nx * ny * nz).fill(-1), P = [], I = [], corner = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => [k & 1, (k >> 1) & 1, k >> 2]), edges = [];
   for (let a = 0; a < 8; a++) for (const b of [1, 2, 4]) if (!(a & b)) edges.push([a, a | b]);
-  for (let z = 0; z < nz - 1; z++) for (let y = 0; y < ny - 1; y++) for (let x = 0; x < nx - 1; x++) {
+  for (let z = 0; z < nz - 1; z++) { yield; for (let y = 0; y < ny - 1; y++) for (let x = 0; x < nx - 1; x++) {
     const d = corner.map(([a, b, c]) => D[at(x + a, y + b, z + c)]), neg = d.filter((v) => v < 0).length;
     if (!neg || neg === 8) continue;
     let n = 0; const q = [0, 0, 0];
     for (const [a, b] of edges) if (d[a] < 0 !== d[b] < 0) { const t = d[a] / (d[a] - d[b]); n++; for (let k = 0; k < 3; k++) q[k] += corner[a][k] + (corner[b][k] - corner[a][k]) * t; }
     id[at(x, y, z)] = P.length / 3; P.push(w(x + q[0] / n, 0), w(y + q[1] / n, 1), w(z + q[2] / n, 2));
-  }
+  } }
   const S = [1, nx, nx * ny];
   for (let z = 1; z < nz - 1; z++) for (let y = 1; y < ny - 1; y++) for (let x = 1; x < nx - 1; x++) {
     const o = at(x, y, z);
@@ -661,7 +670,7 @@ function* carving(dist, lo, hi, cell, tint) {
   yield;
   const G = [], C = [], e = cell * 0.5, col = new THREE.Color();
   for (let i = 0; i < P.length; i += 3) {
-    if (i % 6000 === 0) yield;
+    if (i % 600 === 0) yield;
     const [x, y, z] = [P[i], P[i + 1], P[i + 2]], n = V3(dist(x + e, y, z) - dist(x - e, y, z), dist(x, y + e, z) - dist(x, y - e, z), dist(x, y, z + e) - dist(x, y, z - e)).normalize();
     G.push(n.x, n.y, n.z); tint(col.set(SKIN), x, y, z, n); C.push(col.r, col.g, col.b);
   }
@@ -743,7 +752,8 @@ function hand(pose, { right = false, glove, cell = 0.00092 } = {}) {
 const basis = (o, x, y) => o.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, V3().crossVectors(x, y)));
 
 const earGeo = {};
-function ear(cell) {
+const ear = (cell) => drain(hearing(cell));
+function* hearing(cell) {
   if (earGeo[cell]) return earGeo[cell];
   const chain = (pts, r) => pts.slice(1).map((q, i) => bone(pts[i], q, r[i], r[i + 1]));
   const smoothChain = (pts, r, n) => { const c = new THREE.CatmullRomCurve3(pts.map((q) => V3(...q))); return chain(c.getPoints(n).map((q) => q.toArray()), Array.from({ length: n + 1 }, (_, i) => { const k = (i / n) * (r.length - 1), a = Math.min(r.length - 2, Math.floor(k)); return lerp(r[a], r[a + 1], k - a); })); };
@@ -759,7 +769,7 @@ function ear(cell) {
     return smin(smin(d, lobe(x, y, z), 0.0024), tragus(x, y, z), 0.0014);
   };
   const red = new THREE.Color(0xb8644c), dark = new THREE.Color(0x70402e);
-  earGeo[cell] = carve(dist, [-0.0095, -0.0145, -0.0085], [0.0065, 0.014, 0.0095], cell, (c, x, y, z, n) => {
+  earGeo[cell] = yield* carving(dist, [-0.0095, -0.0145, -0.0085], [0.0065, 0.014, 0.0095], cell, (c, x, y, z, n) => {
     c.lerp(red, 0.3 + 0.25 * sstep(Math.hypot(y, z), 0.005, 0.012));
     c.lerp(dark, 0.8 * sstep(0.002 - dist(x + n.x * 0.002, y + n.y * 0.002, z + n.z * 0.002), 0.0002, 0.0018) + 0.5 * Math.exp(-((y + 0.0014) ** 2 + (z + 0.001) ** 2) / 5e-6));
   });
@@ -901,8 +911,8 @@ const persons = new Map(), person = (o) => { if (!persons.has(o)) persons.set(o,
 export const createCommander = () => person(BOSS);
 export const createOperator = (n = 0) => person(CREW[n % 2]);
 export const chores = () => [
-  () => camoTex(), () => people(), () => shaping('hold', 0.00092), () => shaping('point', 0.00092), () => shaping('type', 0.00092), () => shaping('thumb', 0.00092), () => shaping('type', 0.0017), () => ear(0.00042), () => ear(0.0009),
-  ...[BOSS, CREW[0], CREW[1], PILOT].flatMap((o) => [() => headOf({ gear: o.gear, smile: o.smile, fine: o.fine, hair: o.hair }), () => person(o)]),
+  () => camoTex(), () => people(), () => shaping('hold', 0.00092), () => shaping('point', 0.00092), () => shaping('type', 0.00092), () => shaping('thumb', 0.00092), () => shaping('type', 0.0017), () => hearing(0.00042), () => hearing(0.0009),
+  ...[BOSS, CREW[0], CREW[1], PILOT].flatMap((o) => [() => heading({ gear: o.gear, smile: o.smile, fine: o.fine, hair: o.hair }), () => person(o)]),
 ];
 export { bake };
 export const flagSticker = () => people().flag;

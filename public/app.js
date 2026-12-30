@@ -171,7 +171,12 @@ function startGame() {
   const bottom = () => (state.role === 'b') !== flipped ? 'b' : 'w';
   const myTurn = () => !view.busy && state?.ready && !state.result && !pending && (state.role === 'both' || state.role === chess.turn());
   const canPick = (sq) => myTurn() && chess.get(sq)?.color === chess.turn();
-  const targets = () => (selected ? chess.moves({ square: selected, verbose: true }) : []);
+  let known = {};
+  const targets = () => {
+    if (!selected) return [];
+    if (known.sq !== selected || known.at !== history || known.chess !== chess) known = { sq: selected, at: history, chess, list: chess.moves({ square: selected, verbose: true }) };
+    return known.list;
+  };
 
   async function tryMove(to, quick) {
     const options = targets().filter((m) => m.to === to);

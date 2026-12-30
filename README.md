@@ -21,6 +21,7 @@
 |---|---|
 | Three.js | 체스판과 기물, 전투기 장면 |
 | Cloudflare Workers, Durable Objects | 방, 시계, 규칙 검사, 파일 제공 |
+| esbuild | 배포할 파일을 묶고 줄이기 |
 | Node.js | 내 컴퓨터에서 돌리는 서버 |
 | WebSocket | 둔 수와 시계를 두 사람 화면에 맞추기 |
 | Web Audio API | 기물 소리와 엔진, 폭발음 |
@@ -46,6 +47,8 @@ Cloudflare Workers에 올려요. 방마다 Durable Object 하나가 대국과 �
 ```bash
 npx wrangler deploy
 ```
+
+올릴 때 `tools/build.mjs`가 코드를 묶고 줄여서 `dist/`에 넣어요. 파일 이름에 내용 해시가 붙어서, 두 번째 방문부터는 받아 둔 파일을 그대로 써요.
 
 자기 계정에 올릴 때는 `wrangler.jsonc`의 `routes`에 있는 주소를 바꿔요.
 

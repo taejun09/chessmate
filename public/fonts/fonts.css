@@ -1,6 +1,7 @@
 /* Pretendard 1.3.9, Copyright (c) 2021 Kil Hyung-jin. SIL Open Font License 1.1, 전문은 /fonts/LICENSE.txt
-   글자 묶음 92개로 나뉘어 있어, 화면에 나온 글자가 든 파일만 내려받습니다. */
+   자주 쓰는 글자는 text.woff2 하나에 담았고, 거기 없는 글자만 묶음 92개 중에서 골라 내려받습니다. */
 @font-face{font-family:"Chessmate Title";font-weight:700;font-display:swap;src:url(/fonts/title.woff2) format("woff2")}
+@font-face{font-family:"Chessmate Text";font-weight:45 920;font-display:swap;src:url(/fonts/text.woff2) format("woff2")}
 @font-face{font-family:"Pretendard Variable";font-weight:45 920;font-display:swap;src:url(/fonts/pretendard-1.3.9/0.woff2) format("woff2");unicode-range:U+f9ca-fa0b,U+ff03-ff05,U+ff07,U+ff0a-ff0b,U+ff0d-ff19,U+ff1b,U+ff1d,U+ff20-ff5b,U+ff5d,U+ffe0-ffe3,U+ffe5-ffe6}
 @font-face{font-family:"Pretendard Variable";font-weight:45 920;font-display:swap;src:url(/fonts/pretendard-1.3.9/1.woff2) format("woff2");unicode-range:U+d723-d728,U+d72a-d733,U+d735-d748,U+d74a-d74f,U+d752-d753,U+d755-d757,U+d75a-d75f,U+d762-d764,U+d766-d768,U+d76a-d76b,U+d76d-d76f,U+d771-d787,U+d789-d78b,U+d78d-d78f,U+d791-d797,U+d79a,U+d79c,U+d79e-d7a3,U+f900-f909,U+f90b-f92e}
 @font-face{font-family:"Pretendard Variable";font-weight:45 920;font-display:swap;src:url(/fonts/pretendard-1.3.9/2.woff2) format("woff2");unicode-range:U+d679-d68b,U+d68e-d69e,U+d6a0,U+d6a2-d6a7,U+d6a9-d6c3,U+d6c6-d6c7,U+d6c9-d6cb,U+d6cd-d6d3,U+d6d5-d6d6,U+d6d8-d6e3,U+d6e5-d6e7,U+d6e9-d6fb,U+d6fd-d717,U+d719-d71f,U+d721-d722}

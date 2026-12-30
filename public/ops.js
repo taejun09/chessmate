@@ -57,7 +57,8 @@ export async function createOps(environment, pause = async () => {}) {
   const lit = (color, k = 1) => (cache[`lit${color},${k}`] ??= new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k) }));
   const fixed = new THREE.Group();
   const add = (geo, m, x = 0, y = 0, z = 0, p = fixed) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); p.add(o); return o; };
-  const box = (w, h, d, r = 0.02) => new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2.1, h / 2.1, d / 2.1));
+  const boxes = {};
+  const box = (w, h, d, r = 0.02) => (boxes[[w, h, d, r]] ??= new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2.1, h / 2.1, d / 2.1))).clone();
   const black = std(0x0b0d0f, 0.5, 0.2), trim = std(0x15191d, 0.55, 0.3), wood = std(0xb98350, 0.6), white = std(0xd3d5cf, 0.55), blue = std(0x4a77b8, 0.7), steel = std(0x7d868c, 0.35, 0.8);
 
   const carpet = picture(256, 256, (g) => { g.fillStyle = '#294468'; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 5000; i++) { g.fillStyle = i % 2 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.12)'; g.fillRect((i * 97) % 256, (i * 57.3) % 256, 2, 2); } });

@@ -19,6 +19,7 @@ const STATIC = {
   '/style.css': ['public/style.css', 'text/css'],
   '/fonts/fonts.css': ['public/fonts/fonts.css', 'text/css'],
   '/fonts/title.woff2': ['public/fonts/title.woff2', 'font/woff2'],
+  '/fonts/text.woff2': ['public/fonts/text.woff2', 'font/woff2'],
   '/fonts/LICENSE.txt': ['public/fonts/LICENSE.txt', 'text/plain'],
   '/app.js': ['public/app.js', 'text/javascript'],
   '/rules.js': ['public/rules.js', 'text/javascript'],

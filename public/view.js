@@ -77,7 +77,7 @@ export function createView(stage, { panel = () => 0, spinning = false } = {}) {
           c=mix(c,mix(vec3(.30,.20,.27),vec3(1.5,.62,.26),clamp(near*1.4+(f-.6)*.8,0.,1.)),g*.75); }
         c+=vec3(1.,.42,.14)*pow(s,14.)*.55+vec3(1.,.66,.34)*pow(s,120.)*1.1+vec3(1.,.86,.62)*smoothstep(.99955,.99985,s)*16.;
         gl_FragColor=vec4(c,1.); }` }));
-  scene.add(sky);
+  const backdrop = new THREE.Scene();
   const puff = softTexture(true), glow = softTexture(false);
   const clouds = new THREE.Group();
   for (let i = 0; i < 70; i++) {
@@ -90,7 +90,13 @@ export function createView(stage, { panel = () => 0, spinning = false } = {}) {
     s.scale.y *= 0.5;
     clouds.add(s);
   }
-  scene.add(clouds);
+  backdrop.add(sky, clouds);
+  const plate = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+    uniforms: { t: { value: film.plate } }, depthWrite: false,
+    vertexShader: 'varying vec2 p; void main(){ p=uv; gl_Position=vec4(position.xy,.999999,1.); }',
+    fragmentShader: 'varying vec2 p; uniform sampler2D t; void main(){ gl_FragColor=vec4(texture2D(t,p).rgb,1.); }' }));
+  plate.frustumCulled = false; plate.renderOrder = 1;
+  scene.add(plate);
   scene.add(createBoard(renderer.capabilities.getMaxAnisotropy()));
 
   const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 400);
@@ -101,7 +107,7 @@ export function createView(stage, { panel = () => 0, spinning = false } = {}) {
   controls.minPolarAngle = 0.02;
   controls.maxPolarAngle = 1.32;
   controls.target.set(0, 0.1, 0);
-  let cine = null, rate = 1, ready = false, dirty = 1;
+  let cine = null, rate = 1, ready = false, dirty = 1, cast = 2;
   let fit = 16, side = 'w', topView = false, camTween = null;
   const DEFAULT_POLAR = 0.62;
 
@@ -275,7 +281,7 @@ export function createView(stage, { panel = () => 0, spinning = false } = {}) {
     flying.clear();
     map = new Map();
     for (const p of chess.board().flat()) if (p) put(p);
-    dirty = 1;
+    dirty = 1; cast = 2;
   }
   function move(e, chess, quick) {
     const m = map.get(e.from);
@@ -433,7 +439,17 @@ export function createView(stage, { panel = () => 0, spinning = false } = {}) {
   let ops = null;
   const jetFor = (c) => (jets[c] ??= [0, 1, 2].reduce((list, i) => [...list, i ? list[0].clone() : createJet(c)], []));
   let urgent = false, preparing = null;
-  const pause = () => new Promise((go) => { if (!urgent && window.requestIdleCallback) requestIdleCallback(go, { timeout: 160 }); else setTimeout(go, 0); });
+  let slice = 0;
+  const rest = (ms) => new Promise((go) => { setTimeout(go, ms); });
+  const pause = async () => {
+    if (performance.now() - slice < (urgent ? 40 : 10)) return;
+    do {
+      if (!urgent && window.requestIdleCallback) await new Promise((go) => { requestIdleCallback(go, { timeout: 100 }); });
+      else await rest(0);
+      if (!urgent && dirty) await rest(60);
+    } while (!urgent && dirty);
+    slice = performance.now();
+  };
   const prepare = () => (preparing ??= (async () => {
     const { createOps } = await import('/ops.js');
     for (const job of chores()) { await pause(); const it = job(); if (it?.next) while (!it.next().done) await pause(); }
@@ -456,7 +472,7 @@ export function createView(stage, { panel = () => 0, spinning = false } = {}) {
       for (const o of all) o.visible = true;
     };
     await reveal(set.scene, set.camera); await reveal(g, camera);
-    g.traverse((o) => { o.frustumCulled = true; }); dirty = 1;
+    g.traverse((o) => { o.frustumCulled = true; }); dirty = 1; cast = 2;
     ops = set; ready = true;
   })());
   const tiny = new THREE.WebGLRenderTarget(16, 16, { type: THREE.HalfFloatType });
@@ -770,7 +786,7 @@ export function createView(stage, { panel = () => 0, spinning = false } = {}) {
     to(sq, x, y) {
       const m = map.get(sq), p = groundAt(x, y);
       if (!m || !p) return null;
-      dirty = 0.3;
+      dirty = 0.3; cast = 2;
       own(m);
       upright(m);
       squash(m, 1.08);
@@ -784,7 +800,9 @@ export function createView(stage, { panel = () => 0, spinning = false } = {}) {
   const draw = () => {
     if (now$) return film.render(now$.scene, now$.camera, now$.look);
     if (spinning) home.focus = camera.position.length();
-    film.render(scene, camera, cine?.moveCam && cine.look ? cine.look : home, sunV);
+    const far = !cine?.moveCam;
+    if (plate.visible !== far) { plate.visible = far; (far ? backdrop : scene).add(sky, clouds); }
+    film.render(scene, camera, cine?.moveCam && cine.look ? cine.look : home, sunV, far && backdrop);
   };
   const pace = []; let before = 0, settled = false;
   function measure(ms) {
@@ -795,17 +813,22 @@ export function createView(stage, { panel = () => 0, spinning = false } = {}) {
     if (mid > 24 && film.tier > 0) { before = mid; film.tier--; }
   }
   controls.addEventListener('change', () => { dirty = Math.max(dirty, 0.3); });
-  let idle = 0;
+  let idle = 0, waiting = 1;
   const clock = new THREE.Timer();
   clock.connect(document);
   let spin = 0;
   renderer.setAnimationLoop((now) => {
+    if (waiting) {
+      if (waiting === 1) { waiting = 2; Promise.race([film.warm(scene, camera, backdrop), new Promise((go) => { setTimeout(go, 3000); })]).catch(console.error).then(() => { waiting = 0; }); }
+      return;
+    }
     clock.update(now);
     const raw = clock.getDelta(), dt = Math.min(cine ? 0.3 : 0.05, raw) * rate;
     cine?.step(dt);
     for (const set of cine ? [fx, cine.local] : [fx]) for (const f of [...set]) if (!f(dt)) set.delete(f);
     clouds.rotation.y += dt * 0.006;
     const moving = cine || fx.size || camTween || spin || shake > 0.002;
+    if (cine || fx.size) cast = 2;
     dirty = moving ? 0.25 : Math.max(0, dirty - raw);
     if (cine?.moveCam) { } else if (camTween) {
       const c = camTween;
@@ -820,7 +843,7 @@ export function createView(stage, { panel = () => 0, spinning = false } = {}) {
     idle += raw;
     if (!dirty) { pace.length = 0; if (idle < 1 / 25) return; }
     idle = 0;
-    renderer.shadowMap.autoUpdate = !!dirty;
+    renderer.shadowMap.autoUpdate = cast > 0; cast--;
     if (dirty && !document.hidden) measure(raw * 1000);
     if (shake > 0.002) {
       const o = new THREE.Vector3(rand(-1, 1), rand(-1, 1), rand(-1, 1)).multiplyScalar(shake);

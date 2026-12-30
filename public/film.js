@@ -23,7 +23,7 @@ export function createFilm(renderer) {
   const target = (type = THREE.HalfFloatType) => new THREE.WebGLRenderTarget(4, 4, { type, depthBuffer: false });
 
   let tier = 3, W = 4, H = 4, shot;
-  const LEVELS = 6, mips = Array.from({ length: LEVELS }, () => target()), soft = target(), shade = target(THREE.UnsignedByteType), shade2 = target(THREE.UnsignedByteType), rays = target(), line = target();
+  const LEVELS = 6, mips = Array.from({ length: LEVELS }, () => target()), soft = target(), shade = target(THREE.UnsignedByteType), shade2 = target(THREE.UnsignedByteType), rays = target(), line = target(), plate = target(), near = target();
 
   const down = pass(`uniform sampler2D t; uniform vec2 px; uniform float first;
     vec3 s(vec2 o){ vec3 c=min(texture2D(t,uv0+o*px).rgb,vec3(24.)); return first>.5?c/(1.+max(c.r,max(c.g,c.b))*.25):c; }
@@ -43,11 +43,13 @@ export function createFilm(renderer) {
       gl_FragColor=vec4(vec3(clamp(1.-sum*2.1/float(AO),0.,1.)),1.); }`, { tDepth: null, clip: v2(), inv: new THREE.Matrix4(), px: v2(), reach: 0.5 }, { defines: { AO: 12 } });
   const aoBlur = pass(`${DEPTH} uniform sampler2D t; uniform vec2 px;
     void main(){ float z=eye(uv0), s=0., w=0.; for(int y=-2;y<=1;y++) for(int x=-2;x<=1;x++){ vec2 q=uv0+(vec2(x,y)+.5)*px; float k=smoothstep(.06,0.,abs(eye(q)-z)/z)+.001; s+=texture2D(t,q).r*k; w+=k; } gl_FragColor=vec4(vec3(s/w),1.); }`, { tDepth: null, clip: v2(), t: null, px: v2() });
-  const dof = pass(`${DEPTH} uniform sampler2D t; uniform float focus, blur, aspect;
-    float coc(vec2 p){ float z=eye(p); return clamp((z-focus)/z*blur,-1.,1.); }
-    void main(){ float c=coc(uv0), big=abs(c); vec3 s=min(texture2D(t,uv0).rgb,vec3(3.5)); float w=1., near=max(-c,0.), turn=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2832;
-      for(int i=0;i<TAPS;i++){ float k=sqrt((float(i)+.5)/float(TAPS)), a=float(i)*2.39996+turn; vec2 p=uv0+vec2(cos(a),sin(a)*aspect)*k*.017; float q=coc(p), m=smoothstep(k-.25,k+.05,q>c+.04?min(abs(q),max(big,0.)):abs(q)); vec3 b=min(texture2D(t,p).rgb,vec3(3.5)); m/=1.+max(0.,dot(b,vec3(.2126,.7152,.0722))-1.)*1.6; s+=b*m; /* 작은 반짝임이 점으로 흩어지지 않게 */ w+=m; near=max(near,max(-q,0.)*m); }
-      gl_FragColor=vec4(s/w,max(big,near)); }`, { tDepth: null, clip: v2(), t: null, focus: 1, blur: 0, aspect: 1 }, { defines: { TAPS: 32 } });
+  near.texture.minFilter = near.texture.magFilter = THREE.NearestFilter;
+  const lensIn = pass(`${DEPTH} uniform sampler2D t; uniform float focus, blur;
+    void main(){ float z=eye(uv0); gl_FragColor=vec4(min(texture2D(t,uv0).rgb,vec3(3.5)),clamp((z-focus)/z*blur,-1.,1.)); }`, { tDepth: null, clip: v2(), t: null, focus: 1, blur: 0 });
+  const dof = pass(`uniform sampler2D t; uniform float aspect;
+    void main(){ vec4 here=texture2D(t,uv0); float c=here.a, big=abs(c); vec3 s=here.rgb; float w=1., near=max(-c,0.), turn=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2832;
+      for(int i=0;i<TAPS;i++){ float k=sqrt((float(i)+.5)/float(TAPS)), a=float(i)*2.39996+turn; vec4 there=texture2D(t,uv0+vec2(cos(a),sin(a)*aspect)*k*.017); float q=there.a, m=smoothstep(k-.25,k+.05,q>c+.04?min(abs(q),max(big,0.)):abs(q)); vec3 b=there.rgb; m/=1.+max(0.,dot(b,vec3(.2126,.7152,.0722))-1.)*1.6; s+=b*m; w+=m; near=max(near,max(-q,0.)*m); }
+      gl_FragColor=vec4(s/w,max(big,near)); }`, { t: null, aspect: 1 }, { defines: { TAPS: 32 } });
   const shaft = pass(`${DEPTH} ${HASH} uniform sampler2D t; uniform vec2 sun;
     void main(){ vec2 d=(sun-uv0)/26.*.8; vec2 p=uv0+d*hash(gl_FragCoord.xy); vec3 s=vec3(0.); float w=1.;
       for(int i=0;i<26;i++){ if(p.x>0.&&p.x<1.&&p.y>0.&&p.y<1.&&texture2D(tDepth,p).x>.9995) s+=min(texture2D(t,p).rgb,vec3(3.))*w; w*=.94; p+=d; } gl_FragColor=vec4(s/26.,1.); }`, { tDepth: null, clip: v2(), t: null, sun: v2() });
@@ -85,7 +87,7 @@ export function createFilm(renderer) {
     shot ??= new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: q.samples, depthTexture: new THREE.DepthTexture(w, h, THREE.UnsignedIntType) });
     shot.setSize(w, h);
     const half = [Math.ceil(w / 2), Math.ceil(h / 2)];
-    soft.setSize(...half); shade.setSize(...half); shade2.setSize(...half); rays.setSize(Math.ceil(w / 4), Math.ceil(h / 4)); line.setSize(Math.ceil(w / 4), Math.ceil(h / 8));
+    soft.setSize(...half); near.setSize(...half); plate.setSize(...half); shade.setSize(...half); shade2.setSize(...half); rays.setSize(Math.ceil(w / 4), Math.ceil(h / 4)); line.setSize(Math.ceil(w / 4), Math.ceil(h / 8));
     mips.forEach((m, i) => m.setSize(Math.max(2, w >> (i + 1)), Math.max(2, h >> (i + 1))));
     for (const [m, k, v] of [[ao, 'AO', q.ao], [dof, 'TAPS', q.dof]]) if (v && m.defines[k] !== v) { m.defines[k] = v; m.needsUpdate = true; }
   }
@@ -97,16 +99,28 @@ export function createFilm(renderer) {
     set tier(v) { const n = Math.min(TIERS.length - 1, Math.max(0, v)); if (n !== tier) { tier = n; build(); } },
     setSize(w, h) { if (w !== W || h !== H) { W = w; H = h; build(); } },
     async compile(scene, camera) { renderer.setRenderTarget(shot); const p = renderer.compileAsync(scene, camera); renderer.setRenderTarget(null); await p; },
-    render(scene, camera, look = NEUTRAL, sun) {
+    plate: plate.texture,
+    async warm(scene, camera, backdrop) {
+      const passes = new THREE.Scene(), last = new THREE.Scene().add(new THREE.Mesh(quad.geometry, grade)), jobs = [];
+      for (const m of [down, up, ao, aoBlur, lensIn, dof, shaft]) passes.add(new THREE.Mesh(quad.geometry, m));
+      for (const [to, what, eye] of [[plate, backdrop, camera], [shot, scene, camera], [mips[0], passes, lens], [null, last, lens]]) {
+        renderer.setRenderTarget(to); jobs.push(renderer.compileAsync(what, eye));
+      }
+      renderer.setRenderTarget(null);
+      await Promise.all(jobs);
+    },
+    render(scene, camera, look = NEUTRAL, sun, backdrop) {
       const l = { ...NEUTRAL, ...look }, q = TIERS[tier], { width: w, height: h } = shot, clip = [camera.near, camera.far], tDepth = shot.depthTexture;
+      const shadows = renderer.shadowMap.autoUpdate;
+      if (backdrop) { renderer.shadowMap.autoUpdate = false; renderer.setRenderTarget(plate); renderer.render(backdrop, camera); renderer.shadowMap.autoUpdate = shadows; }
       renderer.setRenderTarget(shot); renderer.render(scene, camera);
-      const shadows = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false;
+      renderer.shadowMap.autoUpdate = false;
       let tShade = white, useSoft = 0, amount = 0;
       if (q.ao && l.ao) {
         run(ao, shade, { tDepth, clip, inv: camera.projectionMatrixInverse, px: [2 / w, 2 / h] });
         run(aoBlur, shade2, { tDepth, clip, t: shade.texture, px: [2 / w, 2 / h] }); tShade = shade2.texture;
       }
-      if (q.dof && l.blur && l.focus) { run(dof, soft, { tDepth, clip, t: shot.texture, focus: l.focus, blur: l.blur, aspect: w / h }); useSoft = 1; }
+      if (q.dof && l.blur && l.focus) { run(lensIn, near, { tDepth, clip, t: shot.texture, focus: l.focus, blur: l.blur }); run(dof, soft, { t: near.texture, aspect: w / h }); useSoft = 1; }
       mips.forEach((m, i) => { const from = i ? mips[i - 1] : shot; run(down, m, { t: from.texture, px: [1 / from.width, 1 / from.height], first: i ? 0 : 1 }); });
       if (l.streak) run(streak, line, { t: mips[2].texture, px: 1 / mips[2].width });
       for (let i = LEVELS - 1; i > 0; i--) run(up, mips[i - 1], { t: mips[i].texture, px: [1 / mips[i].width, 1 / mips[i].height] }, true);
