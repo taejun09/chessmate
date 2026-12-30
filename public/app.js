@@ -52,8 +52,8 @@ function startHome() {
       const { id, token } = await res.json();
       try { sessionStorage.setItem(`chess:${id}`, token); localStorage.setItem(`chess:${id}`, token); } catch {}
       location.href = `/r/${id}`;
-    } catch {
-      $('setupError').textContent = '방을 만들지 못했어요. 서버가 켜져 있는지 확인하고 다시 눌러 주세요.';
+    } catch (err) {
+      $('setupError').textContent = err.message === '429' ? '방을 너무 자주 만들었어요. 1분 뒤에 다시 눌러 주세요.' : '방을 만들지 못했어요. 잠시 뒤에 다시 눌러 주세요.';
       btn.disabled = false;
     }
   });
@@ -66,7 +66,7 @@ function startGame() {
   const cells = new Map();
 
   function connect() {
-    ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
+    ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?room=${roomId}`);
     ws.onopen = () => {
       retry = 500;
       $('net').hidden = true;
@@ -431,5 +431,6 @@ function startGame() {
     $('linkNote').hidden = false;
   }).catch(() => {});
 
+  setInterval(() => send({ t: 'ping' }), 30000);
   connect();
 }

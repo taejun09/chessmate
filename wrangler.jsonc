@@ -1,0 +1,19 @@
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "chessmate",
+  "main": "worker.js",
+  "compatibility_date": "2026-09-18",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "chessmate.taejun.xyz", "custom_domain": true }],
+  "build": { "command": "node tools/build.mjs" },
+  "assets": {
+    "directory": "dist",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/api/*", "/ws", "/r/*"]
+  },
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "ChessRoom" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ChessRoom"] }],
+  "ratelimits": [{ "name": "CREATE_LIMIT", "namespace_id": "64032", "simple": { "limit": 20, "period": 60 } }]
+}

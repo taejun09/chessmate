@@ -1,6 +1,6 @@
 # 체스메이트
 
-링크를 보내면 친구와 가입 없이 바로 두는 3D 체스예요. 이름은 체크메이트와 짝을 뜻하는 메이트를 합쳐 지었어요.
+링크를 보내면 친구와 가입 없이 바로 두는 3D 체스예요. **[chessmate.taejun.xyz](https://chessmate.taejun.xyz)** 에서 둘 수 있어요. 이름은 체크메이트와 짝을 뜻하는 메이트를 합쳐 지었어요.
 
 ![체스메이트의 첫 화면, 대국 화면, 전투기 장면](docs/screenshot.jpg)
 
@@ -20,7 +20,8 @@
 | 기술 | 쓴 곳 |
 |---|---|
 | Three.js | 체스판과 기물, 전투기 장면 |
-| Node.js | 방, 시계, 규칙 검사, 파일 제공 |
+| Cloudflare Workers, Durable Objects | 방, 시계, 규칙 검사, 파일 제공 |
+| Node.js | 내 컴퓨터에서 돌리는 서버 |
 | WebSocket | 둔 수와 시계를 두 사람 화면에 맞추기 |
 | Web Audio API | 기물 소리와 엔진, 폭발음 |
 | Supertonic | 장면 속 AI 음성 |
@@ -40,18 +41,24 @@ http://localhost:3000 을 열면 돼요. 같은 와이파이에 있는 다른 �
 
 ## 인터넷에 올리기
 
-방을 관리하는 서버가 필요해서 GitHub Pages에서는 동작하지 않아요. [Render](https://render.com)에서 New > Blueprint를 고르고 이 저장소를 연결하면 `render.yaml` 설정대로 올라가요. 다른 곳에 올릴 때는 환경 변수 `HOST=0.0.0.0`을 넣고, 포트는 `PORT`로 정해요.
+Cloudflare Workers에 올려요. 방마다 Durable Object 하나가 대국과 시계를 맡고, 두던 판을 저장해서 서버가 다시 켜져도 이어져요. 아무도 없는 방은 여섯 시간 뒤에 지워져요.
 
-방은 서버 메모리에만 있어요. 서버가 다시 켜지면 두던 판이 사라지고, 서버를 여러 대로 늘릴 수 없어요.
+```bash
+npx wrangler deploy
+```
+
+자기 계정에 올릴 때는 `wrangler.jsonc`의 `routes`에 있는 주소를 바꿔요.
 
 ## 파일
 
-- `server.js`: 방, 시계, 규칙 검사, 파일 제공
+- `game.js`: 방, 시계, 규칙 검사. 두 서버가 함께 써요
+- `worker.js`: Cloudflare용 서버
+- `server.js`: 내 컴퓨터용 서버
 - `public/app.js`: 화면과 서버 통신
 - `public/view.js`, `pieces.js`, `physics.js`: 3D 체스판과 기물
 - `public/ops.js`, `models.js`, `film.js`: 전투기 장면
 - `public/sound.js`, `voice.js`, `voice/`: 효과음과 음성
-- `tools/`: 제목 글꼴과 음성을 만드는 스크립트
+- `tools/`: 배포 준비, 제목 글꼴, 음성을 만드는 스크립트
 
 ## 고지
 

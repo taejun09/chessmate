@@ -8,7 +8,7 @@
 <link rel="preload" href="/fonts/title.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/fonts/fonts.css">
 <link rel="stylesheet" href="/style.css">
-<script type="importmap">{"imports":{"three":"/vendor/three@0.188.0/build/three.module.js","three/addons/":"/vendor/three@0.188.0/examples/jsm/"}}</script>
+<script type="importmap">{"imports":{"three":"/vendor/three-0.188.0/build/three.module.js","three/addons/":"/vendor/three-0.188.0/examples/jsm/"}}</script>
 <link rel="modulepreload" href="/view.js">
 <link rel="modulepreload" href="/film.js">
 <link rel="modulepreload" href="/models.js">
@@ -18,12 +18,12 @@
 <link rel="modulepreload" href="/rules.js">
 <link rel="modulepreload" href="/pieces.js">
 <link rel="modulepreload" href="/vendor/chess.js">
-<link rel="modulepreload" href="/vendor/three@0.188.0/build/three.module.js">
-<link rel="modulepreload" href="/vendor/three@0.188.0/build/three.core.js">
-<link rel="modulepreload" href="/vendor/three@0.188.0/examples/jsm/controls/OrbitControls.js">
-<link rel="modulepreload" href="/vendor/three@0.188.0/examples/jsm/environments/RoomEnvironment.js">
-<link rel="modulepreload" href="/vendor/three@0.188.0/examples/jsm/geometries/RoundedBoxGeometry.js">
-<link rel="modulepreload" href="/vendor/three@0.188.0/examples/jsm/utils/BufferGeometryUtils.js">
+<link rel="modulepreload" href="/vendor/three-0.188.0/build/three.module.js">
+<link rel="modulepreload" href="/vendor/three-0.188.0/build/three.core.js">
+<link rel="modulepreload" href="/vendor/three-0.188.0/examples/jsm/controls/OrbitControls.js">
+<link rel="modulepreload" href="/vendor/three-0.188.0/examples/jsm/environments/RoomEnvironment.js">
+<link rel="modulepreload" href="/vendor/three-0.188.0/examples/jsm/geometries/RoundedBoxGeometry.js">
+<link rel="modulepreload" href="/vendor/three-0.188.0/examples/jsm/utils/BufferGeometryUtils.js">
 </head>
 <body>
 <svg hidden><symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.700l-1 1M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1-1"/></symbol><symbol id="i-screen" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M9 20.500h6"/></symbol><symbol id="i-flip" viewBox="0 0 24 24"><path d="M4 11a8 8 0 0 1 14-4.500L20 9M20 4.500V9h-4.500M20 13a8 8 0 0 1-14 4.500L4 15M4 19.500V15h4.500"/></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12Z"/><circle cx="12" cy="12" r="2.800"/></symbol><symbol id="i-on" viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500ZM15.500 9a4 4 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/></symbol><symbol id="i-off" viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500ZM16 9.500l5 5M21 9.500l-5 5"/></symbol><symbol id="i-draw" viewBox="0 0 24 24"><path d="M5 9.500h14M5 14.500h14"/></symbol><symbol id="i-resign" viewBox="0 0 24 24"><path d="M6 21V4M6 5c4-2.500 7 2.500 12 0v8.500c-5 2.500-8-2.500-12 0"/></symbol></svg>
@@ -98,7 +98,7 @@
     <svg class="pc gap" x="213" y="14" width="135" height="135" viewBox="0 0 45 45"><path d="M8.500 13l6 9.500 2-13 6 11.500 6-11.500 2 13 6-9.500-4 20h-20z"/><circle cx="8.500" cy="11.500" r="2.300"/><circle cx="16.500" cy="8" r="2.300"/><circle cx="28.500" cy="8" r="2.300"/><circle cx="36.500" cy="11.500" r="2.300"/><path d="M10.5 39.5h24V36c0-1.700-1.300-3-3-3h-18c-1.700 0-3 1.300-3 3z"/></svg>
   </svg>
   <h1>이 방엔 아무도 없어요</h1>
-  <p class="lead">링크가 잘못됐거나, 서버가 다시 켜지면서 방이 사라졌어요.</p>
+  <p class="lead">링크가 잘못됐거나, 오래 비어 있어서 방이 지워졌어요.</p>
   <a class="primary" href="/">새 방 만들기</a>
     <div class="about">
     <button type="button" class="fold" aria-expanded="false" aria-controls="brief2" onclick="this.ariaExpanded = this.ariaExpanded !== 'true'">고지 및 면책 조항<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.500l6 6 6-6"/></svg></button>
@@ -137,7 +137,7 @@
       <div><dt><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><svg width="32" height="64" viewBox="0 0 32 64"><use href="#m-film"/></svg><svg class="gold" x="32" width="32" height="64" viewBox="32 0 32 64"><use href="#m-film"/></svg></svg>허구의 내용</dt><dd>인물, 대사, 작전, 좌표, 상황판의 수치는 모두 지어낸 것입니다. 실제 인물이나 작전, 군사 시설, 장비의 성능과 관계가 없고, 특정 국가나 단체를 비하하거나 폭력을 권장하려는 뜻이 없습니다.</dd></div>
       <div><dt><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><svg width="32" height="64" viewBox="0 0 32 64"><use href="#m-voice"/></svg><svg class="gold" x="32" width="32" height="64" viewBox="32 0 32 64"><use href="#m-voice"/></svg></svg>AI 음성</dt><dd>등장인물의 목소리는 음성 합성 모델 Supertonic으로 만들었습니다. 실제 군인이나 성우의 목소리가 아닙니다.</dd></div>
       <div><dt><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><svg width="32" height="64" viewBox="0 0 32 64"><use href="#m-code"/></svg><svg class="gold" x="32" width="32" height="64" viewBox="32 0 32 64"><use href="#m-code"/></svg></svg>오픈소스</dt><dd>three.js, chess.js, ws를 각 라이선스에 따라 사용했습니다. 글꼴은 Pretendard와, Gmarket Sans를 수정한 제목 글꼴입니다. <a href="/fonts/LICENSE.txt" target="_blank">글꼴 라이선스</a></dd></div>
-      <div><dt><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><svg width="32" height="64" viewBox="0 0 32 64"><use href="#m-scale"/></svg><svg class="gold" x="32" width="32" height="64" viewBox="32 0 32 64"><use href="#m-scale"/></svg></svg>책임의 범위</dt><dd>이 사이트는 있는 그대로 제공하며 언제든 바뀌거나 멈출 수 있습니다. 진행 중인 대국은 저장되지 않아 사라질 수 있습니다. 법이 허용하는 범위에서, 대국 기록의 손실이나 접속 장애 등의 손해에 책임을 지지 않습니다.</dd></div>
+      <div><dt><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><svg width="32" height="64" viewBox="0 0 32 64"><use href="#m-scale"/></svg><svg class="gold" x="32" width="32" height="64" viewBox="32 0 32 64"><use href="#m-scale"/></svg></svg>책임의 범위</dt><dd>이 사이트는 있는 그대로 제공하며 언제든 바뀌거나 멈출 수 있습니다. 대국은 따로 보관하지 않으며, 아무도 없는 방은 여섯 시간 뒤에 지워집니다. 법이 허용하는 범위에서, 대국 기록의 손실이나 접속 장애 등의 손해에 책임을 지지 않습니다.</dd></div>
     </dl>
     <p class="date">2026년 12월 30일부터 적용</p>
   </div>

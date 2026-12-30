@@ -4,14 +4,17 @@ import { Chess } from 'chess.js';
 import { stepToss } from '../public/physics.js';
 import { applyStrike, pickStrike } from '../public/rules.js';
 const BASE = process.env.BASE || 'http://localhost:3000';
+const LAG = Number(process.env.LAG) || 30;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const create = async (o) => (await fetch(`${BASE}/api/rooms`, { method: 'POST', body: JSON.stringify(o) })).json();
 async function client(room, token, saved) {
-  const ws = new WebSocket(`${BASE.replace('http', 'ws')}/ws`, { origin: BASE });
-  const c = { ws, send: async (m) => { ws.send(JSON.stringify(m)); await wait(30); } };
+  const ws = new WebSocket(`${BASE.replace('http', 'ws')}/ws?room=${room}`, { origin: BASE });
+  const c = { ws, send: async (m) => { ws.send(JSON.stringify(m)); await wait(LAG); } };
   ws.on('message', (d) => { const m = JSON.parse(d); if (m.t === 'joined') c.token = m.token; else c.s = m; });
   await new Promise((r) => ws.on('open', r));
   await c.send({ t: 'join', room, token, saved });
+  for (let i = 0; !c.s && i < 200; i++) await wait(20);
+  await wait(LAG);
   return c;
 }
 const mv = (s) => ({ t: 'move', from: s.slice(0, 2), to: s.slice(2, 4), promotion: s[4] });
@@ -35,7 +38,7 @@ async function pair(o = {}) {
   await w.send({ t: 'rematch' }); assert.ok(w.s.result);
   await b.send({ t: 'rematch' });
   assert.deepEqual([w.s.result, w.s.role, b.s.role, w.s.moves.length], [null, 'b', 'w', 0]);
-  b.ws.close(); await wait(50);
+  b.ws.close(); await wait(LAG + 20);
   assert.equal(w.s.online.w, false);
   const back = await client(id, null, b.token);
   assert.equal(back.s.role, 'w');
